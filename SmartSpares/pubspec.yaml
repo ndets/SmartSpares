@@ -1,0 +1,25 @@
+name: smartspares_hub
+description: A cross-platform Mechanics Store Application (mock data, ChangeNotifier)
+publish_to: 'none'
+version: 0.1.0
+environment:
+  sdk: '>=2.17.0 <3.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.0.5
+  http: ^1.6.0
+  shared_preferences: ^2.2.0
+  intl: ^0.18.1
+  firebase_core: ^3.0.0
+  firebase_auth: ^5.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
