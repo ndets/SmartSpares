@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -25,6 +26,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
+  Future<void> _ensureFirebaseInitialized() async {
+    if (Firebase.apps.isNotEmpty) {
+      return;
+    }
+
+    await Firebase.initializeApp();
+  }
+
   Future<void> _sendResetLink() async {
     final email = _emailCtl.text.trim();
     if (email.isEmpty || !email.contains('@')) {
@@ -41,6 +50,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() => _isLoading = true);
     try {
+      await _ensureFirebaseInitialized();
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       if (!mounted) return;
       await showDialog<void>(

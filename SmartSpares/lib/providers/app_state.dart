@@ -29,6 +29,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> refreshInventory() async {
+    await _initializeInventory();
+  }
+
   /// Update quantity and availability for an item
   void updateQuantity(String id, int newQty) async {
     final helper = LocalStorageHelper.instance;

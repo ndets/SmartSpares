@@ -6,6 +6,8 @@ import 'dart:convert';
 class LocalStorageHelper {
   static const String _partStorageKey = 'parts_inventory';
   static const String _isInitializedKey = 'inventory_initialized';
+  static const String _cartStorageKey = 'shopping_cart';
+  static const String _ordersStorageKey = 'orders_history';
 
   static final LocalStorageHelper _instance = LocalStorageHelper._internal();
 
@@ -215,6 +217,69 @@ class LocalStorageHelper {
     await _prefs.remove(_partStorageKey);
     await _prefs.remove(_isInitializedKey);
     _initialized = false;
+  }
+
+  /// Cart: get saved cart items
+  Future<List<Map<String, dynamic>>> getCartItems() async {
+    if (!_initialized) await initDatabase();
+
+    try {
+      final jsonString = _prefs.getString(_cartStorageKey);
+      if (jsonString == null || jsonString.isEmpty) return [];
+
+      final decoded = jsonDecode(jsonString);
+      if (decoded is List) {
+        return List<Map<String, dynamic>>.from(
+          decoded.map((item) => Map<String, dynamic>.from(item as Map)),
+        );
+      }
+      return [];
+    } catch (e) {
+      print('Error reading cart from local storage: $e');
+      return [];
+    }
+  }
+
+  /// Cart: persist cart items
+  Future<void> saveCartItems(List<Map<String, dynamic>> items) async {
+    if (!_initialized) await initDatabase();
+    await _prefs.setString(_cartStorageKey, jsonEncode(items));
+  }
+
+  /// Cart: clear all cart items
+  Future<void> clearCart() async {
+    if (!_initialized) await initDatabase();
+    await _prefs.remove(_cartStorageKey);
+  }
+
+  /// Orders: get order history
+  Future<List<Map<String, dynamic>>> getOrders() async {
+    if (!_initialized) await initDatabase();
+
+    try {
+      final jsonString = _prefs.getString(_ordersStorageKey);
+      if (jsonString == null || jsonString.isEmpty) return [];
+
+      final decoded = jsonDecode(jsonString);
+      if (decoded is List) {
+        return List<Map<String, dynamic>>.from(
+          decoded.map((item) => Map<String, dynamic>.from(item as Map)),
+        );
+      }
+      return [];
+    } catch (e) {
+      print('Error reading orders from local storage: $e');
+      return [];
+    }
+  }
+
+  /// Orders: append a new order
+  Future<void> saveOrder(Map<String, dynamic> order) async {
+    if (!_initialized) await initDatabase();
+
+    final orders = await getOrders();
+    orders.insert(0, order);
+    await _prefs.setString(_ordersStorageKey, jsonEncode(orders));
   }
 
   /// Get inventory statistics

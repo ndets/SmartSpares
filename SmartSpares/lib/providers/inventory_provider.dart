@@ -58,6 +58,8 @@ class InventoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> reload() => _loadParts();
+
   List<Part> get parts {
     var list = _parts;
     if (_categoryFilter != null) {

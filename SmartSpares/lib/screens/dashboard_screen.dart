@@ -5,10 +5,13 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/app_state.dart';
 import '../providers/inventory_provider.dart';
+import '../providers/cart_provider.dart';
 import 'directory_screen.dart';
 import 'admin_stats_screen.dart';
 import 'auth_screen.dart';
 import 'reports_screen.dart';
+import 'cart_screen.dart';
+import 'orders_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -25,6 +28,7 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = Provider.of<AppState>(context);
+    final cart = Provider.of<CartProvider>(context);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -33,6 +37,20 @@ class DashboardScreen extends StatelessWidget {
         elevation: 0,
         title: const Text('SmartSpares Hub'),
         actions: [
+          IconButton(
+            tooltip: 'My orders',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())),
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
+          IconButton(
+            tooltip: 'Shopping cart',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+            icon: Badge(
+              isLabelVisible: cart.itemCount > 0,
+              label: Text('${cart.itemCount}'),
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
           IconButton(
             tooltip: 'Logout',
             onPressed: () async {
@@ -126,34 +144,70 @@ class DashboardScreen extends StatelessWidget {
                       final isWide = constraints.maxWidth > 760;
 
                       if (isWide) {
-                        return Row(
+                        return Column(
                           children: [
-                            Expanded(
-                              child: _quickActionTile(
-                                context,
-                                title: 'Open Directory',
-                                subtitle: 'Browse live parts inventory and category filters.',
-                                icon: Icons.storefront_outlined,
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const DirectoryScreen(),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _quickActionTile(
+                                    context,
+                                    title: 'Open Directory',
+                                    subtitle: 'Browse live parts inventory and category filters.',
+                                    icon: Icons.storefront_outlined,
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const DirectoryScreen(),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _quickActionTile(
+                                    context,
+                                    title: 'Shopping Cart',
+                                    subtitle: 'Review items and place your online order.',
+                                    icon: Icons.shopping_cart_outlined,
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const CartScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _quickActionTile(
-                                context,
-                                title: 'Reports Centre',
-                                subtitle: 'Review valuation, stock distribution, and report logs.',
-                                icon: Icons.assessment_outlined,
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const ReportsScreen(),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _quickActionTile(
+                                    context,
+                                    title: 'My Orders',
+                                    subtitle: 'Track order history and purchase details.',
+                                    icon: Icons.receipt_long_outlined,
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const OrdersScreen(),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _quickActionTile(
+                                    context,
+                                    title: 'Reports Centre',
+                                    subtitle: 'Review valuation, stock distribution, and report logs.',
+                                    icon: Icons.assessment_outlined,
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const ReportsScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         );
@@ -169,6 +223,30 @@ class DashboardScreen extends StatelessWidget {
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => const DirectoryScreen(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _quickActionTile(
+                            context,
+                            title: 'Shopping Cart',
+                            subtitle: 'Review items and place your online order.',
+                            icon: Icons.shopping_cart_outlined,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const CartScreen(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _quickActionTile(
+                            context,
+                            title: 'My Orders',
+                            subtitle: 'Track order history and purchase details.',
+                            icon: Icons.receipt_long_outlined,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const OrdersScreen(),
                               ),
                             ),
                           ),

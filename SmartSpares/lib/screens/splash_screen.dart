@@ -14,17 +14,20 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future.delayed(const Duration(milliseconds: 800));
-      final prefs = await SharedPreferences.getInstance();
-      final loggedIn = prefs.getBool('isLoggedIn') ?? false;
-      if (!mounted) return;
-      if (loggedIn) {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const DashboardScreen()));
-      } else {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AuthScreen()));
-      }
-    });
+    _routeFromSplash();
+  }
+
+  Future<void> _routeFromSplash() async {
+    final prefs = await SharedPreferences.getInstance();
+    final loggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    if (!mounted) return;
+
+    final nextScreen = loggedIn ? const DashboardScreen() : const AuthScreen();
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => nextScreen),
+    );
   }
 
   @override
@@ -42,11 +45,16 @@ class _SplashScreenState extends State<SplashScreen> {
               const SizedBox(height: 8),
               Text('Mechanics & Customers — parts, availability, pricing', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: 24),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.arrow_forward),
-                label: const Text('Get Started'),
-                onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AuthScreen())),
-              )
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.6,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(context).colorScheme.secondary,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

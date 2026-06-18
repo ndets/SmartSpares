@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:smartspares_hub/services/api_service.dart';
 import '../providers/app_state.dart';
+import '../providers/cart_provider.dart';
 import '../models/spare_part.dart';
 import 'detail_screen.dart';
+import 'cart_screen.dart';
 
 class DirectoryScreen extends StatefulWidget {
   final String? initialCategory;
@@ -29,10 +31,24 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   @override
   Widget build(BuildContext context) {
     final app = Provider.of<AppState>(context);
+    final cart = Provider.of<CartProvider>(context);
     final list = app.queryInventory(query: _query, category: _selectedCategory);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_selectedCategory == null ? 'Directory' : _selectedCategory!)),
+      appBar: AppBar(
+        title: Text(_selectedCategory == null ? 'Directory' : _selectedCategory!),
+        actions: [
+          IconButton(
+            tooltip: 'Shopping cart',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+            icon: Badge(
+              isLabelVisible: cart.itemCount > 0,
+              label: Text('${cart.itemCount}'),
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(

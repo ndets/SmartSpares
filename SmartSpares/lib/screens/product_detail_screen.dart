@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/part.dart';
 import '../providers/inventory_provider.dart';
+import '../providers/cart_provider.dart';
+import 'cart_screen.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Part part;
@@ -10,10 +12,27 @@ class ProductDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prov = Provider.of<InventoryProvider>(context);
+    final cart = Provider.of<CartProvider>(context);
     final availability = prov.availabilityLabel(part);
     final isMechanic = prov.role == UserRole.mechanic;
+    final inCart = cart.items.any((i) => i.partId == part.id);
+    final cartQty = inCart ? cart.items.firstWhere((i) => i.partId == part.id).quantity : 0;
+
     return Scaffold(
-      appBar: AppBar(title: Text(part.name)),
+      appBar: AppBar(
+        title: Text(part.name),
+        actions: [
+          IconButton(
+            tooltip: 'View cart',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+            icon: Badge(
+              isLabelVisible: cart.itemCount > 0,
+              label: Text('${cart.itemCount}'),
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -49,20 +68,52 @@ class ProductDetailScreen extends StatelessWidget {
             Text('Compatibility', style: Theme.of(context).textTheme.titleMedium),
             Wrap(spacing: 8, children: part.compatibility.map((c) => Chip(label: Text(c))).toList()),
             const SizedBox(height: 12),
-Text('Pricing', style: Theme.of(context).textTheme.titleMedium),            const SizedBox(height: 6),
+            Text('Pricing', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
             Row(children: [
               Text('KES ${part.priceRetail.toStringAsFixed(0)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(width: 12),
               if (isMechanic) Text('Pro: KES ${part.priceMechanic.toStringAsFixed(0)}', style: const TextStyle(fontSize: 18, color: Colors.amber)),
             ]),
+            if (inCart) ...[
+              const SizedBox(height: 8),
+              Text('$cartQty in cart', style: const TextStyle(color: Colors.white70)),
+            ],
             const SizedBox(height: 20),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.shopping_cart),
-              label: Text(isMechanic ? 'Reserve for Repair' : 'Add to Cart / Purchase'),
-              onPressed: part.stockCount <= 0 ? null : () async {
-                await prov.reservePart(part.id);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reserved successfully!')));
-              },
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF59E0B),
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                icon: const Icon(Icons.add_shopping_cart),
+                label: Text(isMechanic ? 'Add to Cart (Mechanic Price)' : 'Add to Cart'),
+                onPressed: part.stockCount <= 0
+                    ? null
+                    : () async {
+                        final error = await cart.addPart(part, isMechanic: isMechanic);
+                        if (!context.mounted) return;
+
+                        if (error != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+                          return;
+                        }
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${part.name} added to cart'),
+                            action: SnackBarAction(
+                              label: 'View Cart',
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const CartScreen()),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+              ),
             ),
           ],
         ),

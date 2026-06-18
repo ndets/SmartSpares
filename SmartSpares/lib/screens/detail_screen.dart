@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/spare_part.dart';
 import '../providers/app_state.dart';
+import '../providers/cart_provider.dart';
+import 'cart_screen.dart';
 
 class DetailScreen extends StatelessWidget {
   final SparePart part;
@@ -10,11 +12,27 @@ class DetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = Provider.of<AppState>(context);
+    final cart = Provider.of<CartProvider>(context);
     final isMechanic = app.currentRole == AppUserRole.mechanic;
     final price = isMechanic ? part.mechanicPrice : part.retailPrice;
+    final inCart = cart.items.any((i) => i.partId == part.id);
+    final cartQty = inCart ? cart.items.firstWhere((i) => i.partId == part.id).quantity : 0;
 
     return Scaffold(
-      appBar: AppBar(title: Text(part.name)),
+      appBar: AppBar(
+        title: Text(part.name),
+        actions: [
+          IconButton(
+            tooltip: 'View cart',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+            icon: Badge(
+              isLabelVisible: cart.itemCount > 0,
+              label: Text('${cart.itemCount}'),
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -40,16 +58,45 @@ class DetailScreen extends StatelessWidget {
             Text(part.description),
             const SizedBox(height: 12),
             Text('Price: KES ${price.toStringAsFixed(0)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.amber)),
+            if (inCart) ...[
+              const SizedBox(height: 8),
+              Text('$cartQty in cart', style: const TextStyle(color: Colors.white70)),
+            ],
             const SizedBox(height: 16),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.shopping_cart),
-              label: Text(isMechanic ? 'Reserve (Mechanic)' : 'Add to Cart'),
-              onPressed: part.availability == Availability.outOfStock ? null : () {
-                // Decrement stock locally
-                final newQty = (part.quantity - 1).clamp(0, 99999);
-                Provider.of<AppState>(context, listen: false).updateQuantity(part.id, newQty as int);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Action completed')));
-              },
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF59E0B),
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                icon: const Icon(Icons.add_shopping_cart),
+                label: Text(isMechanic ? 'Add to Cart (Mechanic Price)' : 'Add to Cart'),
+                onPressed: part.availability == Availability.outOfStock
+                    ? null
+                    : () async {
+                        final error = await cart.addSparePart(part, isMechanic: isMechanic);
+                        if (!context.mounted) return;
+
+                        if (error != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+                          return;
+                        }
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${part.name} added to cart'),
+                            action: SnackBarAction(
+                              label: 'View Cart',
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const CartScreen()),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+              ),
             ),
           ],
         ),
